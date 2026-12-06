@@ -1,0 +1,2 @@
+= 0.1.0 - 2026-12-05 =
+* First version. Replaces Rank Math on limantourdesign.com: titles, descriptions, robots, canonicals, social tags, schema graph, sitemaps, redirects, post and term fields, and a Rank Math importer with a preview mode.
