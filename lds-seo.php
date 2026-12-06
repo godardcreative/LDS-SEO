@@ -3,7 +3,7 @@
  * Plugin Name:       LDS SEO
  * Plugin URI:        https://limantourdesign.com/
  * Description:       Titles, descriptions, social tags, schema, sitemaps and redirects, with a one-time import from Rank Math.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Author:            Godard Creative
  * Author URI:        https://godardcreative.com
  * License:           GPL-2.0+
@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'LDS_SEO_VERSION', '0.1.0' );
+define( 'LDS_SEO_VERSION', '0.1.1' );
 define( 'LDS_SEO_FILE', __FILE__ );
 define( 'LDS_SEO_PATH', plugin_dir_path( __FILE__ ) );
 define( 'LDS_SEO_URL', plugin_dir_url( __FILE__ ) );

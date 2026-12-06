@@ -1,2 +1,5 @@
+= 0.1.1 - 2026-12-05 =
+* Sitemaps read the request path directly, so a stale rewrite rule cache can't 404 them. Found on WP Engine right after switching from Rank Math.
+
 = 0.1.0 - 2026-12-05 =
 * First version. Replaces Rank Math on limantourdesign.com: titles, descriptions, robots, canonicals, social tags, schema graph, sitemaps, redirects, post and term fields, and a Rank Math importer with a preview mode.

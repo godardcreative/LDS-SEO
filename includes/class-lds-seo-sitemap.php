@@ -24,7 +24,7 @@ class LDS_SEO_Sitemap {
 	public function hooks() {
 		add_action( 'init', array( __CLASS__, 'add_rules' ) );
 		add_filter( 'query_vars', array( $this, 'query_vars' ) );
-		add_action( 'template_redirect', array( $this, 'serve' ), 0 );
+		add_action( 'parse_request', array( $this, 'serve' ), 1 );
 		add_filter( 'wp_sitemaps_enabled', '__return_false' );
 		add_filter( 'robots_txt', array( $this, 'robots_txt' ), 20, 2 );
 		add_action( 'save_post', array( $this, 'flush_cache' ) );
@@ -69,19 +69,36 @@ class LDS_SEO_Sitemap {
 
 	/**
 	 * Serve a sitemap, or send old sitemap addresses to the index.
+	 *
+	 * Reads the path itself as well as the rewrite rule, so a stale rule
+	 * cache (left by another SEO plugin, or held by the host's object cache)
+	 * can't turn the sitemap into a 404.
+	 *
+	 * @param WP $wp Request.
 	 */
-	public function serve() {
+	public function serve( $wp ) {
 		$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH ), '/' );
+		$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+		if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {
+			$path = substr( $path, strlen( $home ) + 1 );
+		}
 		if ( in_array( $path, array( 'wp-sitemap.xml', 'sitemap.xml' ), true ) ) {
 			wp_safe_redirect( home_url( '/sitemap_index.xml' ), 301, 'LDS SEO' );
 			exit;
 		}
 
-		$which = get_query_var( 'lds_seo_sitemap' );
+		$which = isset( $wp->query_vars['lds_seo_sitemap'] ) ? (string) $wp->query_vars['lds_seo_sitemap'] : '';
+		$n     = isset( $wp->query_vars['lds_seo_sitemap_n'] ) ? (int) $wp->query_vars['lds_seo_sitemap_n'] : 0;
+		if ( 'sitemap_index.xml' === $path ) {
+			$which = 'index';
+		} elseif ( preg_match( '/^([a-z0-9_\-]+)-sitemap([0-9]*)\.xml$/', $path, $m ) ) {
+			$which = $m[1];
+			$n     = (int) $m[2];
+		}
 		if ( '' === $which ) {
 			return;
 		}
-		$n = max( 1, (int) get_query_var( 'lds_seo_sitemap_n' ) );
+		$n = max( 1, $n );
 
 		if ( 'index' === $which ) {
 			$xml = $this->index();
@@ -92,10 +109,7 @@ class LDS_SEO_Sitemap {
 		}
 
 		if ( '' === $xml ) {
-			global $wp_query;
-			$wp_query->set_404();
-			status_header( 404 );
-			return;
+			return; // Not one of ours; WordPress carries on and 404s normally.
 		}
 
 		status_header( 200 );
