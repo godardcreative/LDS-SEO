@@ -3,7 +3,7 @@ Contributors: godardcreative
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 
 Titles, descriptions, social tags, schema, sitemaps and redirects for Limantour sites. Replaces Rank Math.
@@ -20,8 +20,9 @@ What it does:
 * Redirects: exact, starts-with, or pattern, with hit counts.
 * Attachment pages redirect to their post; author and date archives can be turned off.
 * External links in a new tab and an RSS credit line, both optional.
+* Images printed with empty alt text get the alt text saved in the Media Library, so Divi and other builders don't lose it. Images with no Media Library alt text stay as they are. On by default.
 
-What it leaves out on purpose: keyword scores, content analysis, analytics dashboards (use Search Console), 404 logging, and automatic image alt text.
+What it leaves out on purpose: keyword scores, content analysis, analytics dashboards (use Search Console), 404 logging, and made-up image alt text.
 
 == Switching from Rank Math ==
 
