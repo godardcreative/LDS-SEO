@@ -1,3 +1,6 @@
+= 0.1.3 - 2026-12-26 =
+* Images printed without width and height get them from the attachment, so pages stop jumping as photos load, and images after the first four load as visitors scroll, with sizes="auto" so the browser fetches the file size the image is shown at. Lazy images with a srcset get a small src (the smallest same-shape size, 200px or wider): browsers show the srcset file either way, but gallery scripts such as imagesLoaded download src in the background for every image, which was pulling every full-size photo. srcset files get their real widths, since Divi labels a 1024px file as 768w and the full photo as 1024w. Attributes already on a tag are kept, and images another lazy loader handles are skipped. Setting: Sitemap & indexing, Image loading. Found on tobymaclennan.com's Photography page, where Divi's gallery loaded about 19 MB at once.
+
 = 0.1.2 - 2026-12-26 =
 * Images with empty or missing alt text get their Media Library alt text as the page prints. Divi saves alt in each module, often blank, and Rank Math had been filling those. Setting: Sitemap & indexing, Image alt text. Found on tobymaclennan.com after switching from Rank Math.
 

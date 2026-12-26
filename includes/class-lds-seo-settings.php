@@ -70,6 +70,7 @@ class LDS_SEO_Settings {
 			'sitemap_images'      => 1,
 			'external_new_tab'    => 0,
 			'fill_alt'            => 1,
+			'img_perf'            => 1,
 			'rss_footer'          => '',
 		);
 	}

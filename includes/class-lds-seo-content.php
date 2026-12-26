@@ -1,8 +1,9 @@
 <?php
 /**
  * Small site behaviors Rank Math handled: attachment, author and date
- * archive redirects, external links in a new tab, the RSS footer, and
- * empty image alt text filled from the Media Library.
+ * archive redirects, external links in a new tab, the RSS footer, empty
+ * image alt text filled from the Media Library, and image sizes and lazy
+ * loading for images page builders print without them.
  *
  * @package LDS_SEO
  */
@@ -24,7 +25,7 @@ class LDS_SEO_Content {
 		if ( lds_seo()->get( 'external_new_tab' ) ) {
 			add_filter( 'the_content', array( $this, 'external_links' ), 999 );
 		}
-		if ( lds_seo()->get( 'fill_alt' ) ) {
+		if ( lds_seo()->get( 'fill_alt' ) || lds_seo()->get( 'img_perf' ) ) {
 			add_action( 'template_redirect', array( $this, 'start_alt_buffer' ), 1 );
 		}
 		if ( '' !== trim( (string) lds_seo()->get( 'rss_footer' ) ) ) {
@@ -85,9 +86,11 @@ class LDS_SEO_Content {
 	}
 
 	/**
-	 * Buffer front-end pages so images with empty alt text get the Media Library's.
+	 * Buffer front-end pages so images can be fixed as the page prints.
 	 * Page builders such as Divi print the alt saved in each module, which is
-	 * often blank even when the image has alt text in the Media Library.
+	 * often blank even when the image has alt text in the Media Library, and
+	 * print images outside the_content, so WordPress never adds their width,
+	 * height or lazy loading.
 	 */
 	public function start_alt_buffer() {
 		if ( is_admin() || is_feed() || is_robots() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || is_customize_preview() ) {
@@ -97,7 +100,29 @@ class LDS_SEO_Content {
 		if ( isset( $_GET['et_fb'] ) || isset( $_GET['et_pb_preview'] ) ) {
 			return;
 		}
-		ob_start( array( $this, 'fill_alt' ) );
+		ob_start( array( $this, 'filter_images' ) );
+	}
+
+	/**
+	 * Fix the page's images: empty alt text (fill_alt), and missing width,
+	 * height and lazy loading (img_perf).
+	 *
+	 * @param string $html Page HTML.
+	 * @return string
+	 */
+	public function filter_images( $html ) {
+		if ( ! is_string( $html ) || false === stripos( $html, '<img' ) ) {
+			return $html;
+		}
+		$do_alt  = (bool) lds_seo()->get( 'fill_alt' );
+		$do_perf = (bool) lds_seo()->get( 'img_perf' );
+		if ( $do_alt ) {
+			$html = $this->fill_alt( $html );
+		}
+		if ( $do_perf ) {
+			$html = $this->tune_images( $html );
+		}
+		return $html;
 	}
 
 	/**
@@ -150,12 +175,193 @@ class LDS_SEO_Content {
 	}
 
 	/**
-	 * Alt text for each tag, from its attachment.
+	 * Add width and height from the attachment, and lazy loading after the
+	 * first few images, to images printed without them. Attributes already
+	 * on a tag are kept. Width and height reserve each image's space before
+	 * it loads, so the page doesn't jump; lazy images load as visitors scroll.
+	 *
+	 * @param string $html Page HTML.
+	 * @return string
+	 */
+	public function tune_images( $html ) {
+		if ( ! is_string( $html ) || false === stripos( $html, '<img' ) ) {
+			return $html;
+		}
+		if ( ! preg_match_all( '/<img\b[^>]*>/i', $html, $m ) ) {
+			return $html;
+		}
+
+		$media = $this->media_for( array_unique( $m[0] ) );
+
+		/**
+		 * How many images at the top of the page load right away.
+		 *
+		 * @param int $eager Image count.
+		 */
+		$eager = max( 0, (int) apply_filters( 'lds_seo_eager_images', 4 ) );
+		$index = 0;
+
+		// Skip images inside <noscript>, which other plugins print as fallbacks.
+		$parts = preg_split( '/(<noscript\b.*?<\/noscript>)/is', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		foreach ( $parts as $i => $part ) {
+			if ( 1 === $i % 2 || false === stripos( $part, '<img' ) ) {
+				continue;
+			}
+			$parts[ $i ] = preg_replace_callback(
+				'/<img\b[^>]*>/i',
+				function ( $mm ) use ( $media, $eager, &$index ) {
+					$tag = $mm[0];
+					++$index;
+					$info     = $media[ $tag ] ?? array();
+					$add      = '';
+					$has_dims = preg_match( '/\swidth\s*=/i', $tag ) && preg_match( '/\sheight\s*=/i', $tag );
+					if ( ! empty( $info['dims'] ) && ! preg_match( '/\swidth\s*=/i', $tag ) && ! preg_match( '/\sheight\s*=/i', $tag ) ) {
+						$add     .= ' width="' . (int) $info['dims'][0] . '" height="' . (int) $info['dims'][1] . '"';
+						$has_dims = true;
+					}
+					if ( ! empty( $info['files'] ) && preg_match( '/\ssrcset\s*=\s*(["\'])(.*?)\1/i', $tag, $ss ) ) {
+						$fixed = $this->true_widths( $ss[2], $info );
+						if ( $fixed !== $ss[2] ) {
+							$tag = str_replace( $ss[0], ' srcset=' . $ss[1] . $fixed . $ss[1], $tag );
+						}
+					}
+					$lazy = false;
+					if ( $index > $eager && ! preg_match( '/\sloading\s*=/i', $tag ) && ! $this->skip_lazy( $tag ) ) {
+						$add .= ' loading="lazy"';
+						$lazy = true;
+					}
+					if ( $lazy && ! preg_match( '/\sdecoding\s*=/i', $tag ) ) {
+						$add .= ' decoding="async"';
+					}
+					if ( $lazy && $has_dims && preg_match( '/\ssizes\s*=\s*(["\'])(.*?)\1/i', $tag, $sz ) && 0 !== stripos( ltrim( $sz[2] ), 'auto' ) ) {
+						// Let the browser pick the srcset file from the size the image is shown at.
+						$tag = str_replace( $sz[0], ' sizes=' . $sz[1] . 'auto, ' . $sz[2] . $sz[1], $tag );
+					}
+					if ( $lazy && ! empty( $info['light'] ) && preg_match( '/\ssrcset\s*=\s*["\'][^"\']*\d+w/i', $tag ) && apply_filters( 'lds_seo_light_src', true, $tag ) ) {
+						// Browsers show the srcset file, but gallery scripts (imagesLoaded) download
+						// src in the background for every image. A small src keeps that cheap.
+						$tag = preg_replace( '/(\ssrc\s*=\s*)(["\'])[^"\']*\2/i', '$1"' . str_replace( '$', '\$', esc_url( $info['light'] ) ) . '"', $tag, 1 );
+					}
+					if ( '' === $add ) {
+						return $tag;
+					}
+					return preg_replace( '/^<img\b/i', '<img' . $add, $tag, 1 );
+				},
+				$part
+			);
+		}
+		return implode( '', $parts );
+	}
+
+	/**
+	 * Give each srcset file its real width. Some page builders label files
+	 * with the slot widths they were meant for (a 1024px file as "768w", the
+	 * full photo as "1024w"), so browsers pick the wrong file.
+	 *
+	 * @param string $srcset srcset value.
+	 * @param array  $info   From media_for().
+	 * @return string
+	 */
+	private function true_widths( $srcset, array $info ) {
+		$out  = array();
+		$seen = array();
+		foreach ( explode( ',', $srcset ) as $cand ) {
+			$cand = trim( $cand );
+			if ( ! preg_match( '/^(\S+)\s+(\d+)w$/', $cand, $c ) ) {
+				return $srcset; // Leave density (x) or unusual lists alone.
+			}
+			$url  = $c[1];
+			$name = wp_basename( strtok( html_entity_decode( $url, ENT_QUOTES ), '?#' ) );
+			$w    = (int) $c[2];
+			if ( isset( $info['files'][ $name ] ) && 0 === strpos( html_entity_decode( $url, ENT_QUOTES ), $info['dir'] ) ) {
+				$w = (int) $info['files'][ $name ][0];
+			}
+			if ( isset( $seen[ $url ] ) ) {
+				continue; // Same file listed twice.
+			}
+			$seen[ $url ] = true;
+			$out[]        = $url . ' ' . $w . 'w';
+		}
+		return implode( ', ', $out );
+	}
+
+	/**
+	 * Whether an image should keep loading right away: images another lazy
+	 * loader handles, images marked to skip lazy loading, and high-priority images.
+	 *
+	 * @param string $tag <img> tag.
+	 * @return bool
+	 */
+	private function skip_lazy( $tag ) {
+		if ( preg_match( '/\sdata-(?:lazy-)?src(?:set)?\s*=/i', $tag ) || preg_match( '/\sfetchpriority\s*=\s*["\']?high/i', $tag ) ) {
+			return true;
+		}
+		if ( preg_match( '/\sclass\s*=\s*(["\'])(.*?)\1/i', $tag, $c ) && preg_match( '/(?:^|\s)(?:skip-lazy|no-lazy|lazyload|lazyloaded|lazy)(?:\s|$)/i', $c[2] ) ) {
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * For each tag, from the attachment metadata of the exact file it points to:
+	 * its width and height, and a small same-shape size to use as src.
 	 *
 	 * @param string[] $tags <img> tags.
-	 * @return array Tag => alt text.
+	 * @return array Tag => array( 'dims' => array( w, h ), 'light' => URL ).
 	 */
-	private function alts_for( array $tags ) {
+	private function media_for( array $tags ) {
+		$ids = $this->ids_for( $tags );
+		$out = array();
+		foreach ( $ids as $tag => $id ) {
+			if ( ! preg_match( '/\ssrc\s*=\s*["\']([^"\']+)["\']/i', $tag, $s ) ) {
+				continue;
+			}
+			$src  = strtok( html_entity_decode( $s[1], ENT_QUOTES ), '?#' );
+			$file = wp_basename( $src );
+			$meta = wp_get_attachment_metadata( $id );
+			if ( ! is_array( $meta ) || empty( $meta['file'] ) ) {
+				continue;
+			}
+			$known = array();
+			if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+				$known[ wp_basename( $meta['file'] ) ] = array( (int) $meta['width'], (int) $meta['height'] );
+			}
+			foreach ( (array) ( $meta['sizes'] ?? array() ) as $size ) {
+				if ( ! empty( $size['file'] ) && ! empty( $size['width'] ) && ! empty( $size['height'] ) ) {
+					$known[ $size['file'] ] = array( (int) $size['width'], (int) $size['height'] );
+				}
+			}
+			if ( ! isset( $known[ $file ] ) ) {
+				continue;
+			}
+			$info          = array(
+				'dims'  => $known[ $file ],
+				'dir'   => substr( $src, 0, -strlen( $file ) ),
+				'files' => $known,
+			);
+			list( $w, $h ) = $known[ $file ];
+			$small         = null;
+			foreach ( $known as $name => $wh ) {
+				// Smallest size at least 200px wide with the same shape (not a crop).
+				if ( $wh[0] >= 200 && $wh[0] < $w && $h > 0 && abs( $wh[0] / $wh[1] - $w / $h ) < 0.02 && ( null === $small || $wh[0] < $small[1] ) ) {
+					$small = array( $name, $wh[0] );
+				}
+			}
+			if ( $small ) {
+				$info['light'] = substr( $src, 0, -strlen( $file ) ) . $small[0];
+			}
+			$out[ $tag ] = $info;
+		}
+		return $out;
+	}
+
+	/**
+	 * Attachment ID for each tag, from its class, data attribute or file URL.
+	 *
+	 * @param string[] $tags <img> tags.
+	 * @return array Tag => attachment ID.
+	 */
+	private function ids_for( array $tags ) {
 		global $wpdb;
 
 		$uploads = wp_get_upload_dir();
@@ -211,7 +417,18 @@ class LDS_SEO_Content {
 		}
 
 		update_meta_cache( 'post', array_unique( array_values( $tag_id ) ) );
-		$out = array();
+		return $tag_id;
+	}
+
+	/**
+	 * Alt text for each tag, from its attachment.
+	 *
+	 * @param string[] $tags <img> tags.
+	 * @return array Tag => alt text.
+	 */
+	private function alts_for( array $tags ) {
+		$tag_id = $this->ids_for( $tags );
+		$out    = array();
 		foreach ( $tag_id as $tag => $id ) {
 			$alt = trim( wp_strip_all_tags( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) ) );
 			if ( '' !== $alt ) {

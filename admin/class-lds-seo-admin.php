@@ -336,6 +336,7 @@ class LDS_SEO_Admin {
 		$this->check_row( 'attachment_redirect', __( 'Attachment pages', 'lds-seo' ), $s['attachment_redirect'], __( 'Send them to the post they belong to', 'lds-seo' ) );
 		$this->check_row( 'external_new_tab', __( 'External links', 'lds-seo' ), $s['external_new_tab'], __( 'Open links to other sites in a new tab', 'lds-seo' ) );
 		$this->check_row( 'fill_alt', __( 'Image alt text', 'lds-seo' ), $s['fill_alt'], __( 'Fill empty alt text from the Media Library (page builders often save it blank)', 'lds-seo' ) );
+		$this->check_row( 'img_perf', __( 'Image loading', 'lds-seo' ), $s['img_perf'], __( 'Add missing image sizes, and load images below the first few as visitors scroll', 'lds-seo' ) );
 		echo '<tr><th scope="row"><label for="lds-rss">' . esc_html__( 'Feed credit line', 'lds-seo' ) . '</label></th><td><input type="text" class="large-text" id="lds-rss" name="lds[rss_footer]" value="' . esc_attr( $s['rss_footer'] ) . '"><p class="description">' . esc_html__( 'Added under each post in the RSS feed. %POSTLINK% and %BLOGLINK% become links.', 'lds-seo' ) . '</p></td></tr>';
 		echo '</table>';
 	}
