@@ -71,6 +71,7 @@ class LDS_SEO_Settings {
 			'external_new_tab'    => 0,
 			'fill_alt'            => 1,
 			'img_perf'            => 1,
+			'allow_zoom'          => 1,
 			'hide_users'          => 1,
 			'hdr_hsts'            => 1,
 			'hdr_nosniff'         => 1,

@@ -1,3 +1,6 @@
+= 0.1.8 - 2026-12-26 =
+* Phone visitors can pinch to zoom again. Divi and some other themes print a viewport tag that blocks zoom (maximum-scale=1, user-scalable=0); LDS SEO swaps it for width=device-width, initial-scale=1 as the page prints. Setting: Sitemap & indexing, Phone zoom, on by default. Found on birdsaw.com.
+
 = 0.1.7 - 2026-12-27 =
 * The WooCommerce shop page uses its own SEO title and description, set in the shop page's LDS SEO box, in place of the post type archive template, which printed only the site name. Rank Math had been doing this. Found on denbestesoil.com after switching from Rank Math.
 * Includes the 0.1.6 fix from birdsaw.com (Discourage search engines keeps noindex and turns off the sitemap).

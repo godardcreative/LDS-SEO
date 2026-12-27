@@ -25,7 +25,7 @@ class LDS_SEO_Content {
 		if ( lds_seo()->get( 'external_new_tab' ) ) {
 			add_filter( 'the_content', array( $this, 'external_links' ), 999 );
 		}
-		if ( lds_seo()->get( 'fill_alt' ) || lds_seo()->get( 'img_perf' ) ) {
+		if ( lds_seo()->get( 'fill_alt' ) || lds_seo()->get( 'img_perf' ) || lds_seo()->get( 'allow_zoom' ) ) {
 			add_action( 'template_redirect', array( $this, 'start_alt_buffer' ), 1 );
 		}
 		add_action( 'send_headers', array( $this, 'security_headers' ) );
@@ -118,7 +118,13 @@ class LDS_SEO_Content {
 	 * @return string
 	 */
 	public function filter_images( $html ) {
-		if ( ! is_string( $html ) || false === stripos( $html, '<img' ) ) {
+		if ( ! is_string( $html ) ) {
+			return $html;
+		}
+		if ( lds_seo()->get( 'allow_zoom' ) ) {
+			$html = $this->allow_zoom( $html );
+		}
+		if ( false === stripos( $html, '<img' ) ) {
 			return $html;
 		}
 		$do_alt  = (bool) lds_seo()->get( 'fill_alt' );
@@ -130,6 +136,29 @@ class LDS_SEO_Content {
 			$html = $this->tune_images( $html );
 		}
 		return $html;
+	}
+
+	/**
+	 * Let phone visitors pinch to zoom. Themes such as Divi print a viewport
+	 * tag with maximum-scale=1 and user-scalable=0, which blocks zoom for
+	 * people who need larger text (WCAG 1.4.4).
+	 *
+	 * @param string $html Page HTML.
+	 * @return string
+	 */
+	public function allow_zoom( $html ) {
+		return (string) preg_replace_callback(
+			'/<meta\b[^>]*\bname\s*=\s*(["\'])viewport\1[^>]*>/i',
+			function ( $m ) {
+				$tag = $m[0];
+				if ( ! preg_match( '/maximum-scale\s*=\s*1(\.0+)?\b|user-scalable\s*=\s*(0|no)\b/i', $tag ) ) {
+					return $tag;
+				}
+				return '<meta name="viewport" content="width=device-width, initial-scale=1" />';
+			},
+			$html,
+			1
+		);
 	}
 
 	/**
