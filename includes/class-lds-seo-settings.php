@@ -72,6 +72,10 @@ class LDS_SEO_Settings {
 			'fill_alt'            => 1,
 			'img_perf'            => 1,
 			'hide_users'          => 1,
+			'hdr_hsts'            => 1,
+			'hdr_nosniff'         => 1,
+			'hdr_frame'           => 1,
+			'hdr_referrer'        => 1,
 			'rss_footer'          => '',
 		);
 	}

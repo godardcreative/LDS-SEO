@@ -1,3 +1,6 @@
+= 0.1.5 - 2026-12-26 =
+* Four browser security headers, each its own setting under Sitemap & indexing, Security headers: Strict-Transport-Security (one year, this host only, HTTPS pages only), X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN and Referrer-Policy strict-origin-when-cross-origin. Sent on the front end, in wp-admin and on the login page; a header already sent is left alone. Found missing on tobymaclennan.com's audit.
+
 = 0.1.4 - 2026-12-26 =
 * Visitors who aren't signed in no longer get the REST API's user list (/wp-json/wp/v2/users), and oEmbed data leaves out the author's name and link. Both handed out login slugs. Signed-in users still get the list. Setting: Sitemap & indexing, under author archives. Found on tobymaclennan.com's audit.
 

@@ -28,6 +28,9 @@ class LDS_SEO_Content {
 		if ( lds_seo()->get( 'fill_alt' ) || lds_seo()->get( 'img_perf' ) ) {
 			add_action( 'template_redirect', array( $this, 'start_alt_buffer' ), 1 );
 		}
+		add_action( 'send_headers', array( $this, 'security_headers' ) );
+		add_action( 'admin_init', array( $this, 'security_headers' ) );
+		add_action( 'login_init', array( $this, 'security_headers' ) );
 		if ( lds_seo()->get( 'hide_users' ) ) {
 			add_filter( 'rest_request_before_callbacks', array( $this, 'hide_user_list' ), 10, 3 );
 			add_filter( 'oembed_response_data', array( $this, 'hide_oembed_author' ) );
@@ -440,6 +443,40 @@ class LDS_SEO_Content {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Browser security headers, each its own setting. A header the server or
+	 * another plugin already sent is left alone.
+	 */
+	public function security_headers() {
+		if ( headers_sent() ) {
+			return;
+		}
+		$have = array();
+		foreach ( headers_list() as $line ) {
+			$have[ strtolower( trim( strtok( $line, ':' ) ) ) ] = true;
+		}
+		$s   = lds_seo()->settings();
+		$add = array();
+		if ( ! empty( $s['hdr_hsts'] ) && is_ssl() ) {
+			// One year, this host only: no subdomains, no preload list.
+			$add['Strict-Transport-Security'] = 'max-age=31536000';
+		}
+		if ( ! empty( $s['hdr_nosniff'] ) ) {
+			$add['X-Content-Type-Options'] = 'nosniff';
+		}
+		if ( ! empty( $s['hdr_frame'] ) ) {
+			$add['X-Frame-Options'] = 'SAMEORIGIN';
+		}
+		if ( ! empty( $s['hdr_referrer'] ) ) {
+			$add['Referrer-Policy'] = 'strict-origin-when-cross-origin';
+		}
+		foreach ( $add as $name => $value ) {
+			if ( empty( $have[ strtolower( $name ) ] ) ) {
+				header( $name . ': ' . $value );
+			}
+		}
 	}
 
 	/**
