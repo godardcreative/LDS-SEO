@@ -77,6 +77,10 @@ class LDS_SEO_Sitemap {
 	 * @param WP $wp Request.
 	 */
 	public function serve( $wp ) {
+		// No sitemap while Settings > Reading discourages search engines.
+		if ( '0' === (string) get_option( 'blog_public' ) ) {
+			return;
+		}
 		$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH ), '/' );
 		$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
 		if ( '' !== $home && 0 === strpos( $path, $home . '/' ) ) {

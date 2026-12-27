@@ -47,6 +47,10 @@ class LDS_SEO_Head {
 	 * @return array
 	 */
 	public function robots( array $robots ) {
+		// Settings > Reading > "Discourage search engines" wins: leave WordPress's noindex, nofollow alone.
+		if ( '0' === (string) get_option( 'blog_public' ) ) {
+			return $robots;
+		}
 		$c = LDS_SEO_Context::current();
 		if ( $c['noindex'] ) {
 			unset( $robots['index'], $robots['max-snippet'], $robots['max-video-preview'], $robots['max-image-preview'] );

@@ -1,3 +1,10 @@
+= 0.1.7 - 2026-12-27 =
+* The WooCommerce shop page uses its own SEO title and description, set in the shop page's LDS SEO box, in place of the post type archive template, which printed only the site name. Rank Math had been doing this. Found on denbestesoil.com after switching from Rank Math.
+* Includes the 0.1.6 fix from birdsaw.com (Discourage search engines keeps noindex and turns off the sitemap).
+
+= 0.1.6 - 2026-12-26 =
+* When Settings > Reading has "Discourage search engines from indexing this site" ticked, LDS SEO leaves WordPress's noindex, nofollow in place and serves no sitemap. Before, it replaced the noindex with index, so a site meant to stay hidden became indexable once Rank Math was switched off. Found on birdsaw.com.
+
 = 0.1.5 - 2026-12-26 =
 * Four browser security headers, each its own setting under Sitemap & indexing, Security headers: Strict-Transport-Security (one year, this host only, HTTPS pages only), X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN and Referrer-Policy strict-origin-when-cross-origin. Sent on the front end, in wp-admin and on the login page; a header already sent is left alone. Found missing on tobymaclennan.com's audit.
 

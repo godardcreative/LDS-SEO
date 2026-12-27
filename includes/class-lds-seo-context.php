@@ -61,6 +61,10 @@ class LDS_SEO_Context {
 		} elseif ( is_author() ) {
 			$c['kind']   = 'author';
 			$c['author'] = get_queried_object();
+		} elseif ( function_exists( 'is_shop' ) && function_exists( 'wc_get_page_id' ) && is_shop() && wc_get_page_id( 'shop' ) > 0 && get_post( wc_get_page_id( 'shop' ) ) instanceof WP_Post ) {
+			// WooCommerce shop: use the shop page's own SEO title and description.
+			$c['kind'] = 'singular';
+			$c['post'] = get_post( wc_get_page_id( 'shop' ) );
 		} elseif ( is_post_type_archive() ) {
 			$c['kind']      = 'pt_archive';
 			$type           = get_query_var( 'post_type' );
