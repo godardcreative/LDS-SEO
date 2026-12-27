@@ -28,6 +28,10 @@ class LDS_SEO_Content {
 		if ( lds_seo()->get( 'fill_alt' ) || lds_seo()->get( 'img_perf' ) ) {
 			add_action( 'template_redirect', array( $this, 'start_alt_buffer' ), 1 );
 		}
+		if ( lds_seo()->get( 'hide_users' ) ) {
+			add_filter( 'rest_request_before_callbacks', array( $this, 'hide_user_list' ), 10, 3 );
+			add_filter( 'oembed_response_data', array( $this, 'hide_oembed_author' ) );
+		}
 		if ( '' !== trim( (string) lds_seo()->get( 'rss_footer' ) ) ) {
 			add_filter( 'the_content_feed', array( $this, 'rss_footer' ) );
 			add_filter( 'the_excerpt_rss', array( $this, 'rss_footer' ) );
@@ -436,6 +440,38 @@ class LDS_SEO_Content {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Keep the REST API's user list from visitors who aren't signed in. It
+	 * hands anyone each account's login slug, the first half of a guessed
+	 * login. Signed-in users (the block editor's author picker) still get it.
+	 *
+	 * @param mixed           $response Response so far.
+	 * @param array           $handler  Route handler.
+	 * @param WP_REST_Request $request  Request.
+	 * @return mixed
+	 */
+	public function hide_user_list( $response, $handler, $request ) {
+		if ( is_user_logged_in() || ! $request instanceof WP_REST_Request ) {
+			return $response;
+		}
+		if ( preg_match( '#^/wp/v2/users(?:/|$)#', $request->get_route() ) ) {
+			return new WP_Error( 'rest_user_cannot_view', __( 'Sorry, you are not allowed to list users.', 'lds-seo' ), array( 'status' => 401 ) );
+		}
+		return $response;
+	}
+
+	/**
+	 * Leave the author's name and profile link out of oEmbed data, which
+	 * otherwise shows each page author's login slug.
+	 *
+	 * @param array $data oEmbed response data.
+	 * @return array
+	 */
+	public function hide_oembed_author( $data ) {
+		unset( $data['author_name'], $data['author_url'] );
+		return $data;
 	}
 
 	/**

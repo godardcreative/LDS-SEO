@@ -331,6 +331,7 @@ class LDS_SEO_Admin {
 		$this->check_row( 'noindex_search', __( 'Search results', 'lds-seo' ), $s['noindex_search'], __( 'Hide from search engines', 'lds-seo' ) );
 		$this->check_row( 'noindex_author', __( 'Author archives', 'lds-seo' ), $s['noindex_author'], __( 'Hide from search engines', 'lds-seo' ) );
 		$this->check_row( 'disable_author', '', $s['disable_author'], __( 'Turn author archives off (redirect home)', 'lds-seo' ) );
+		$this->check_row( 'hide_users', '', $s['hide_users'], __( 'Hide the user list and author names from visitors (REST API and embeds)', 'lds-seo' ) );
 		$this->check_row( 'noindex_date', __( 'Date archives', 'lds-seo' ), $s['noindex_date'], __( 'Hide from search engines', 'lds-seo' ) );
 		$this->check_row( 'disable_date', '', $s['disable_date'], __( 'Turn date archives off (redirect home)', 'lds-seo' ) );
 		$this->check_row( 'attachment_redirect', __( 'Attachment pages', 'lds-seo' ), $s['attachment_redirect'], __( 'Send them to the post they belong to', 'lds-seo' ) );
